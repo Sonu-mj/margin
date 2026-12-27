@@ -1,6 +1,8 @@
 # MARGIN — Economic Intelligence Engine for AI Startups
 
-**Tests:** 21 passing · **Dependencies:** none (Python stdlib only)
+**Live demo:** https://margin-78q2.onrender.com · **Tests:** 21 passing · **Dependencies:** none (Python stdlib only)
+
+Free instance may spin down, so the first load can take up to a minute.
 
 ![MARGIN overview](docs/assets/preview.png)
 
