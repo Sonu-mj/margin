@@ -85,3 +85,28 @@ central question needs. MVP therefore uses clearly-labelled synthetic
 customers/contracts/usage (seeded, reproducible), with ingestion points
 designed so Copilot traces (usage shape) and LLMRouterBench (routing
 quality/cost) can replace synthetic parts later.
+
+## 7. Additional verified findings (second research pass)
+- ICONIQ State of AI (Jan 2026 snapshot, Q4 2025 survey ~300 executives,
+  via SaaStr summary): average AI gross margin 41% (2024), 45% (2025),
+  52% projected (2026); inference ~23% of revenue at scaling stage;
+  pricing mix 58% subscription, 35% consumption, 18% outcome-based
+  (hybrids overlap). https://www.saastr.com/iconiqs-latest-state-of-ai-report-the-10-most-important-data-points-for-saas-founders/
+- Bessemer State of AI 2025: fastest-growing "Supernovas" ~25% gross
+  margin, often negative, at ~$125M ARR in year 2 (selected cohort).
+  https://www.offsetpartners.io/resources/ai-startup-gross-margin-benchmarks
+- Anthropic multi-agent research (Jun 2025): agents used ~4x tokens of
+  chat, multi-agent systems ~15x; quality bought with token spend.
+  https://simonwillison.net/2025/Jun/14/multi-agent-research-system/
+- Unlimited-plan risk cases: OpenAI reportedly losing money on $200/mo
+  ChatGPT Pro (Jan 2025, secondary report); Cursor moved Pro toward a
+  $20 API-priced usage pool in 2025 because agentic requests no longer
+  map to fixed cost. https://capitalandcompute.net/blog/cursor-pricing-limits-explained/
+- FrugalGPT (2023): cascade cheap-first matched best LLM with up to 98%
+  cost reduction on tested datasets; old prices/tasks, do not generalise.
+  https://arxiv.org/abs/2305.05176
+- Honest competitor note: Vantage and CloudZero already do customer-level
+  cost/margin allocation. MARGIN does not claim that alone is novel; its
+  narrower angle is contract-aware what-if simulation (allowance, overage,
+  discount expiry, routing mix, heavy-tail usage) with cited clauses.
+  https://www.cloudzero.com/solutions/finance/
