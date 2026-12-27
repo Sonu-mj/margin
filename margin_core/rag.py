@@ -12,8 +12,30 @@ inventing an answer. An LLM generator can be plugged in later; money values
 must still come from economics.py, never from generated text.
 """
 import math
+import os
 import re
 from collections import Counter
+
+
+def _neural_embedder():
+    """Optional neural embeddings, config-gated, no paid API.
+
+    Enable with MARGIN_EMBEDDINGS=neural and sentence-transformers
+    installed (local model, e.g. all-MiniLM-L6-v2). Any failure falls
+    back to TF-IDF and says so; the default install stays stdlib-only.
+    Returns (encode_fn, label) or (None, reason).
+    """
+    if os.environ.get("MARGIN_EMBEDDINGS") != "neural":
+        return None, "tf-idf (default; set MARGIN_EMBEDDINGS=neural to opt in)"
+    try:
+        from sentence_transformers import SentenceTransformer
+        model = SentenceTransformer(
+            os.environ.get("MARGIN_EMBEDDING_MODEL",
+                           "sentence-transformers/all-MiniLM-L6-v2"))
+        return (lambda texts: model.encode(texts, normalize_embeddings=True),
+                "neural (sentence-transformers, local)")
+    except Exception as exc:  # missing package/model/network: honest fallback
+        return None, f"tf-idf fallback (neural unavailable: {type(exc).__name__})"
 
 STOP = set("the a an and or of to in for on is are be with at by from as it this that".split())
 TOKEN = re.compile(r"[a-z0-9][a-z0-9\-]*")
@@ -42,7 +64,15 @@ def chunk_document(doc, max_words=60):
 
 
 class ContractIndex:
-    def __init__(self, documents):
+    def __init__(self, documents, embedder="auto"):
+        # embedder: "auto" (config-gated neural, else TF-IDF), "tfidf",
+        # or a callable texts->vectors (used by tests / future models).
+        if callable(embedder):
+            self._encode, self.embedding_mode = embedder, "custom callable"
+        elif embedder == "tfidf":
+            self._encode, self.embedding_mode = None, "tf-idf (forced)"
+        else:
+            self._encode, self.embedding_mode = _neural_embedder()
         self.chunks = [c for d in documents for c in chunk_document(d)]
         self.documents = documents
         self._tf = [Counter(tokens(c["text"] + " " + c["title"])) for c in self.chunks]
@@ -58,6 +88,16 @@ class ContractIndex:
             v = {w: (1 + math.log(c)) * self._idf.get(w, 0) for w, c in t.items()}
             norm = math.sqrt(sum(x * x for x in v.values())) or 1
             self._vec.append({w: x / norm for w, x in v.items()})
+        self._dense = None
+        if self._encode is not None:
+            try:
+                vecs = self._encode([c["title"] + " " + c["text"]
+                                     for c in self.chunks])
+                self._dense = [[float(x) for x in v] for v in vecs]
+            except Exception as exc:
+                self.embedding_mode = (f"tf-idf fallback (encode failed: "
+                                       f"{type(exc).__name__})")
+                self._encode = None
 
     def _eligible(self, chunk, as_of, customer_id, plan, model):
         if as_of:
@@ -92,6 +132,12 @@ class ContractIndex:
                     bm25 += self._idf.get(w, 0) * f * 2.2 / (
                         f + 1.2 * (0.25 + 0.75 * self._len[i] / self._avg_len))
             cosine = sum(qv[w] * self._vec[i].get(w, 0) for w in qv)
+            if self._dense is not None:
+                if not hasattr(self, "_qdense") or self._qdense[0] != query:
+                    qd = [float(x) for x in self._encode([query])[0]]
+                    self._qdense = (query, qd)
+                cosine = max(0.0, sum(a * b for a, b in
+                                      zip(self._qdense[1], self._dense[i])))
             scored.append([chunk, bm25, cosine])
         if not scored:
             return []
@@ -122,9 +168,21 @@ class ContractIndex:
                     "citations": [], "hits": hits, "grounded": False,
                     "mode": "retrieval-only (no LLM)"}
         lines = [f"{h['text']} {h['citation']}" for h in strong[:3]]
-        return {"answer": " ".join(lines), "citations": [h["citation"] for h in strong[:3]],
-                "hits": hits, "grounded": True, "mode": "retrieval-only (no LLM)",
-                "structured": extract_parameters(strong)}
+        cited = {h["doc_id"] for h in strong[:3]}
+        conflicts = [c for c in detect_contradictions(self.documents)
+                     if cited.intersection(c["docs"])]
+        out = {"answer": " ".join(lines),
+               "citations": [h["citation"] for h in strong[:3]],
+               "hits": hits, "grounded": True,
+               "mode": "retrieval-only (no LLM)",
+               "embedding_mode": self.embedding_mode,
+               "structured": extract_parameters(strong),
+               "contradictions": conflicts}
+        if conflicts:
+            out["answer"] += (" WARNING: conflicting contract terms found "
+                              f"({conflicts[0]['detail']}); human review "
+                              "required before using these numbers.")
+        return out
 
 
 def extract_parameters(hits):
@@ -140,16 +198,40 @@ def extract_parameters(hits):
     return out
 
 
+def _overlap(a, b):
+    return not ((a["effective_to"] and b["effective_from"]
+                 and a["effective_to"] < b["effective_from"]) or
+                (b["effective_to"] and a["effective_from"]
+                 and b["effective_to"] < a["effective_from"]))
+
+
 def detect_contradictions(documents):
-    """Same customer+model, overlapping dates, different discount = contradiction."""
+    """Overlapping terms that disagree = contradiction, human review.
+
+    Two kinds: (1) same customer+model, different discount percent;
+    (2) same model rate-card output price stated differently in
+    overlapping documents (e.g. an amendment that forgot to end the
+    old card). Non-overlapping amendments are versioning, not conflict.
+    """
     found = []
+    priced = [d for d in documents if d["model"]]
+    for i, a in enumerate(priced):
+        for b in priced[i + 1:]:
+            if a["model"] != b["model"] or not _overlap(a, b):
+                continue
+            pa = re.findall(r"output price (?:rises to )?(\d+(?:\.\d+)?)", a["text"])
+            pb = re.findall(r"output price (?:rises to )?(\d+(?:\.\d+)?)", b["text"])
+            if pa and pb and pa[0] != pb[0]:
+                found.append({"customer_id": None, "model": a["model"],
+                              "docs": [a["doc_id"], b["doc_id"]],
+                              "detail": f"conflicting {a['model']} output "
+                                        f"prices {pa[0]} vs {pb[0]} USD"})
     docs = [d for d in documents if d["customer_id"] and "discount" in d["text"].lower()]
     for i, a in enumerate(docs):
         for b in docs[i + 1:]:
             if (a["customer_id"], a["model"]) != (b["customer_id"], b["model"]):
                 continue
-            overlap = not ((a["effective_to"] and a["effective_to"] < b["effective_from"]) or
-                           (b["effective_to"] and b["effective_to"] < a["effective_from"]))
+            overlap = _overlap(a, b)
             da = re.findall(r"(\d+)\s*percent", a["text"])
             db = re.findall(r"(\d+)\s*percent", b["text"])
             if overlap and da and db and da[0] != db[0]:
@@ -169,6 +251,14 @@ EVAL_SET = [
     ("What is the margin-reason output price after July amendment?", "2026-08-01", None, "DOC-005"),
     ("Is reasoning model included on Starter plan?", "2026-06-01", None, "DOC-002"),
     ("Price protection for Scale customers how long?", "2026-06-01", None, "DOC-008"),
+    ("Starter plan monthly price and included cost?", "2026-06-01", None, "DOC-002"),
+    ("Scale plan included processing cost per month?", "2026-06-01", None, "DOC-003"),
+    ("margin-mini input output price per million tokens?", "2026-03-01", None, "DOC-004"),
+    ("When does customer 07 discount expire September?", "2026-06-01", "CUST-007", "DOC-006"),
+    ("Discount extension addendum 25 percent until when?", "2026-11-01", "CUST-007", "DOC-007"),
+    ("Overage billed above included processing cost Growth?", "2026-06-01", None, "DOC-001"),
+    ("Fair use review moved to usage based billing notice days?", "2026-06-01", None, "DOC-009"),
+    ("Cache savings reported separately never revenue?", "2026-06-01", None, "DOC-010"),
 ]
 
 

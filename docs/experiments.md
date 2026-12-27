@@ -37,3 +37,31 @@ Monthly contribution margin falls 68.5% (Jul) to 32.0% (Dec) as usage and
 reasoning-model share grow against flat subscription prices; 4 of 40
 customers are loss-making over 6 months. This pattern is built into the
 synthetic generator to test detection, not observed from a real company.
+
+## E5. Real trace slice (GitHub Copilot Coding Agent Traces 2026, CC-BY)
+First 300 sessions of 2026-06-06 shard-0000, streamed (full release ~3 GB
+not downloaded). Convenience slice, not a random sample.
+| Measure | Value |
+|---|---|
+| Sessions / LLM calls / tool calls | 300 / 8,281 / 7,360 |
+| Tool failure rate | 9.05% |
+| Calls with null token counts | 280 (counted, excluded, never invented) |
+| Cached share of prompt tokens | 88.5% |
+| Tokens per session: median / p90 / max | 219k / 4.41M / 33.5M |
+| Synthetic-priced overlay cost | $131.13 total, $0.44/session; cache saves $402 vs no-cache |
+Usage is real; pricing is a synthetic overlay (anonymized models have no
+real price) and is labelled as such in code, API and UI data. The heavy
+tail (max session = 152x median) is exactly the margin risk MARGIN models.
+Reproduce: `python3 scripts/fetch_copilot_sample.py`
+
+## E6. Retrieval, expanded eval set (16 labelled questions)
+| Method | Hit rate @3 | MRR |
+|---|---|---|
+| BM25 keyword | 1.000 | 0.927 |
+| TF-IDF semantic | 1.000 | 0.969 |
+| Hybrid | 1.000 | 0.969 |
+Still a 10-document corpus: hit rate ties, MRR slightly favours
+semantic/hybrid. Neural embeddings are now config-gated
+(`MARGIN_EMBEDDINGS=neural`, local sentence-transformers, TF-IDF fallback
+labelled in API output); not benchmarked here because the model is not
+installed in the zero-dependency deploy. No claim made for it.

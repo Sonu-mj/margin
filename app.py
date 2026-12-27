@@ -13,7 +13,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from margin_core import data, economics, rag, simulator, risk, routing, recommend
+from margin_core import (data, economics, ingest, rag, simulator,
+                         risk, routing, recommend)
 
 ROOT = Path(__file__).parent
 STATIC = ROOT / "static"
@@ -37,6 +38,33 @@ for e in DS["usage"]:
 RISK = risk.evaluate(DS["customers"], _monthly_costs, DS["plans"])
 ROUTING = routing.compare()
 RECS = recommend.recommendations(ECON, MONTHLY)
+# Real trace slice (CC-BY) with synthetic pricing overlay, kept separate
+# from the synthetic demo customers above. See data/ATTRIBUTION.md.
+_derived = [json.loads(l) for l in
+            open(ROOT / "data" / "copilot_sessions_derived.jsonl")]
+# Aggregates recomputed from derived rows (raw shard not committed):
+_prompt = sum(r["prompt_tokens"] for r in _derived)
+_cached = sum(r["cached_tokens"] for r in _derived)
+_completion = sum(r["completion_tokens"] for r in _derived)
+_r = ingest.SYNTHETIC_OVERLAY
+_cost = ((_prompt - _cached) * _r["input"] + _cached * _r["cached_input"]
+         + _completion * _r["output"]) / 1_000_000
+_per = sorted(r["prompt_tokens"] + r["completion_tokens"] for r in _derived)
+REAL_TRACES = {
+    "sessions": len(_derived),
+    "llm_calls": sum(r["llm_calls"] for r in _derived),
+    "tool_calls": sum(r["tool_calls"] for r in _derived),
+    "tool_failure_rate": round(sum(r["tool_failures"] for r in _derived)
+                               / sum(r["tool_calls"] for r in _derived), 4),
+    "null_token_calls": sum(r["null_token_calls"] for r in _derived),
+    "cached_share_of_prompt": round(_cached / _prompt, 4),
+    "tokens_per_session_median": _per[len(_per) // 2],
+    "tokens_per_session_p90": _per[int(0.9 * len(_per))],
+    "usage_source": "real GitHub Copilot agent traces, CC-BY, "
+                    "first-300 slice of 2026-06-06 shard-0000",
+    "pricing_overlay": "synthetic (illustrative; anonymized models)",
+    "overlay_cost_usd": round(_cost, 2),
+    "overlay_cost_per_session_usd": round(_cost / len(_derived), 4)}
 CUSTOMER_BY_ID = {c["customer_id"]: c for c in ECON["customers"]}
 
 API_CACHE = {}
@@ -65,7 +93,9 @@ def api_payload(path, qs):
         return {"customer": row, "monthly": monthly, "synthetic": True}
     if path == "/api/experiments":
         return {"retrieval": RETRIEVAL_EVAL, "risk": RISK, "routing": ROUTING,
-                "contradictions": CONTRADICTIONS, "synthetic": True}
+                "contradictions": CONTRADICTIONS, "synthetic": True,
+                "real_traces": REAL_TRACES,
+                "embedding_mode": INDEX.embedding_mode}
     if path == "/api/documents":
         return {"documents": [{k: d[k] for k in
                                 ("doc_id", "title", "customer_id", "plan", "model",

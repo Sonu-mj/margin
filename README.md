@@ -1,6 +1,6 @@
 # MARGIN — Economic Intelligence Engine for AI Startups
 
-**Tests:** 11 passing · **Dependencies:** none (Python stdlib only)
+**Tests:** 21 passing · **Dependencies:** none (Python stdlib only)
 
 ![MARGIN overview](docs/assets/preview.png)
 
@@ -33,9 +33,11 @@ models without cost-per-success numbers.
 | **Experiments** | Retrieval comparison, cost-risk prediction, model-routing cost vs quality |
 
 Every number is computed live from the data by tested Python code. Nothing
-in the UI is hardcoded. **All demo customers, contracts and revenue are
-synthetic** (seeded and labelled) — real datasets checked for this project
-contain no revenue or contracts; see research doc.
+in the UI is hardcoded. **Demo customers, contracts and revenue are
+synthetic** (seeded and labelled). One real usage slice is included:
+300 GitHub Copilot agent sessions (CC-BY, `data/ATTRIBUTION.md`) with a
+clearly separated synthetic pricing overlay, because the traces contain
+no revenue, contracts or prices; see research doc.
 
 ## How
 
@@ -44,7 +46,12 @@ contain no revenue or contracts; see research doc.
 - **Deterministic economics engine** (`margin_core/economics.py`) — token,
   cache, retry and success accounting per customer/plan/workflow. No LLM
   ever computes money.
+- **Real-data ingestion** (`margin_core/ingest.py`,
+  `scripts/fetch_copilot_sample.py`) — streamed, schema-validated Copilot
+  trace slice; null token counts counted, never invented.
 - **Contract-aware RAG** (`margin_core/rag.py`) — BM25 + TF-IDF hybrid
+  (optional local neural embeddings behind `MARGIN_EMBEDDINGS=neural`,
+  labelled TF-IDF fallback), contradiction detection with warnings,
   retrieval implemented from scratch, filtered by customer and
   **effective date before ranking**, so an expired discount can never be
   cited for a later month. Extractive answers with citations;
@@ -63,7 +70,8 @@ Tech choices, alternatives and trade-offs: [docs/architecture.md](docs/architect
 
 | Experiment | Result |
 |---|---|
-| Retrieval hit rate @3 (8 labelled questions) | Keyword 1.000 · Semantic 1.000 · Hybrid 1.000 (tiny corpus, tie reported honestly) |
+| Retrieval hit rate @3 (16 labelled questions) | Keyword/Semantic/Hybrid all 1.000; MRR 0.927 / 0.969 / 0.969 (tiny corpus, tie reported honestly) |
+| Real Copilot traces (300 sessions, CC-BY) | 88.5% of prompt tokens cached; median 219k tokens/session, max 33.5M; synthetic-priced overlay $0.44/session |
 | Cost-risk prediction (Dec 2026 overruns) | Baseline precision 1.00 / recall 0.80; logistic regression **did not beat baseline** |
 | Model routing (3,000 synthetic tasks) | Difficulty router: 95% of best quality at 19% of always-best cost |
 | Margin story in demo data | Monthly margin 68.5% → 32.0% as usage grows against flat prices; 4/40 customers loss-making |
@@ -77,7 +85,7 @@ Limitations: [docs/known_limitations.md](docs/known_limitations.md)
 git clone https://github.com/Sonu-mj/margin.git
 cd margin
 python3 app.py            # http://localhost:8000
-python3 -m unittest discover -s tests   # 11 tests
+make test                               # 21 tests, CI-ready
 ```
 
 No installs, no API keys, no database. Python 3.10+.
