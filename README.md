@@ -1,0 +1,93 @@
+# MARGIN — Economic Intelligence Engine for AI Startups
+
+**Tests:** 11 passing · **Dependencies:** none (Python stdlib only)
+
+![MARGIN overview](docs/assets/preview.png)
+
+## Why
+
+AI startups sell flat subscriptions, but every agent task costs real money:
+tokens, retries, tool calls, reasoning models. A few heavy customers can
+quietly cost more than they pay. Cost dashboards show total spend; they
+rarely answer the question that matters:
+
+> **Can an AI startup grow its customer base without destroying
+> contribution margins?**
+
+Research context: average AI product gross margin was reported at 45% in
+2025 versus 60–80%+ for traditional SaaS, because inference is cost of
+goods sold. Sources and full analysis: [docs/research.md](docs/research.md).
+
+**Who it hurts:** founders pricing plans blind, finance teams who see the
+API bill but not which customer caused it, and product teams choosing
+models without cost-per-success numbers.
+
+## What
+
+| Workspace | What it does |
+|---|---|
+| **Overview** | Revenue, AI cost, margin trend, plan profitability, evidence-based recommendations |
+| **Customer Intelligence** | Per-customer contribution, cost/session, cost/success, model and workflow mix |
+| **Scenario Lab** | Seeded Monte Carlo: price, growth, usage, heavy users, cache, retries, model prices |
+| **Evidence Explorer** | Contract-aware RAG: ask about discounts, expiry, included cost; answers quote clauses with citations |
+| **Experiments** | Retrieval comparison, cost-risk prediction, model-routing cost vs quality |
+
+Every number is computed live from the data by tested Python code. Nothing
+in the UI is hardcoded. **All demo customers, contracts and revenue are
+synthetic** (seeded and labelled) — real datasets checked for this project
+contain no revenue or contracts; see research doc.
+
+## How
+
+![Architecture](docs/assets/architecture.svg)
+
+- **Deterministic economics engine** (`margin_core/economics.py`) — token,
+  cache, retry and success accounting per customer/plan/workflow. No LLM
+  ever computes money.
+- **Contract-aware RAG** (`margin_core/rag.py`) — BM25 + TF-IDF hybrid
+  retrieval implemented from scratch, filtered by customer and
+  **effective date before ranking**, so an expired discount can never be
+  cited for a later month. Extractive answers with citations;
+  "insufficient information" below threshold. No paid API required.
+- **Scenario simulator** (`simulator.py`) — 600-run seeded Monte Carlo,
+  p10/median/p90 margin, loss-making count, break-even price change.
+- **Risk + routing** (`risk.py`, `routing.py`) — rolling-average baseline
+  vs logistic regression from scratch (chronological split, no leakage);
+  routing strategies compared on cost per successful task.
+- **Server** (`app.py`) — Python standard library only, compute-once
+  caching, gzip, ~20 KB vanilla-JS frontend. Fast cold start, free deploy.
+
+Tech choices, alternatives and trade-offs: [docs/architecture.md](docs/architecture.md).
+
+## Results (actual runs, synthetic data)
+
+| Experiment | Result |
+|---|---|
+| Retrieval hit rate @3 (8 labelled questions) | Keyword 1.000 · Semantic 1.000 · Hybrid 1.000 (tiny corpus, tie reported honestly) |
+| Cost-risk prediction (Dec 2026 overruns) | Baseline precision 1.00 / recall 0.80; logistic regression **did not beat baseline** |
+| Model routing (3,000 synthetic tasks) | Difficulty router: 95% of best quality at 19% of always-best cost |
+| Margin story in demo data | Monthly margin 68.5% → 32.0% as usage grows against flat prices; 4/40 customers loss-making |
+
+Details and negative results: [docs/experiments.md](docs/experiments.md) ·
+Limitations: [docs/known_limitations.md](docs/known_limitations.md)
+
+## Run it
+
+```bash
+git clone https://github.com/Sonu-mj/margin.git
+cd margin
+python3 app.py            # http://localhost:8000
+python3 -m unittest discover -s tests   # 11 tests
+```
+
+No installs, no API keys, no database. Python 3.10+.
+
+## Docs
+
+- [Research](docs/research.md) — verified findings, datasets, product gap
+- [Architecture](docs/architecture.md) — alternatives, choices, trade-offs
+- [Decisions](docs/decisions.md) · [Data dictionary](docs/data_dictionary.md)
+- [Experiments](docs/experiments.md) · [Known limitations](docs/known_limitations.md)
+- [AI-assisted development](docs/ai_assisted_development.md) — transparent record
+
+Built by **Jadhav Srinivas Maruti** · MIT License

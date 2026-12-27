@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="300" font-family="sans-serif">
+<rect width="980" height="300" fill="#f7f8f7"/>
+<g font-size="15" fill="#17211c">
+<rect x="20" y="110" width="190" height="80" rx="10" fill="#fff" stroke="#dde4de"/>
+<text x="40" y="142" font-weight="bold">Seeded synthetic data</text>
+<text x="40" y="166" fill="#5c6a62">customers · usage</text><text x="40" y="186" fill="#5c6a62">contracts · rate card</text>
+<rect x="270" y="30" width="300" height="240" rx="10" fill="#14352b"/>
+<text x="295" y="62" fill="#7fd1ae" font-weight="bold">margin_core (deterministic)</text>
+<g fill="#ffffff"><text x="295" y="95">economics.py — money math</text>
+<text x="295" y="125">rag.py — BM25 + TF-IDF, citations</text>
+<text x="295" y="155">simulator.py — Monte Carlo</text>
+<text x="295" y="185">risk.py — baseline vs logistic</text>
+<text x="295" y="215">routing.py — cost vs quality</text>
+<text x="295" y="245">recommend.py — evidence first</text></g>
+<rect x="630" y="110" width="150" height="80" rx="10" fill="#fff" stroke="#dde4de"/>
+<text x="652" y="142" font-weight="bold">app.py</text>
+<text x="652" y="166" fill="#5c6a62">stdlib server</text><text x="652" y="186" fill="#5c6a62">cache + gzip</text>
+<rect x="830" y="110" width="130" height="80" rx="10" fill="#fff" stroke="#dde4de"/>
+<text x="855" y="142" font-weight="bold">Web UI</text>
+<text x="850" y="166" fill="#5c6a62">5 workspaces</text><text x="850" y="186" fill="#5c6a62">vanilla JS</text>
+<g stroke="#1d7a55" stroke-width="2.5"><path d="M210 150 H265"/><path d="M570 150 H625"/><path d="M780 150 H825"/></g>
+</g></svg>

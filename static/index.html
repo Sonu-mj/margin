@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARGIN — Economic Intelligence Engine for AI Startups</title>
+<meta name="description" content="Can an AI startup grow customers without destroying contribution margins? Customer economics, contract-aware RAG, scenario simulation.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314352b'/%3E%3Cpath d='M7 22 L14 12 L19 17 L25 8' stroke='%237fd1ae' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">M</span><div>
+    <h1>MARGIN</h1><p>Economic Intelligence Engine for AI Startups</p></div></div>
+  <span class="badge" title="All demo data is generated with a fixed seed">Synthetic demo data</span>
+</header>
+<nav id="tabs" role="tablist">
+  <button data-tab="overview" class="active">Overview</button>
+  <button data-tab="customers">Customer Intelligence</button>
+  <button data-tab="scenario">Scenario Lab</button>
+  <button data-tab="evidence">Evidence Explorer</button>
+  <button data-tab="experiments">Experiments</button>
+</nav>
+<main>
+  <section id="tab-overview" class="tab active">
+    <p class="question">Can an AI startup grow its customer base without destroying contribution margins?</p>
+    <div id="kpis" class="kpis"></div>
+    <div class="grid2">
+      <div class="card"><h2>Monthly margin trend</h2><div id="trend"></div></div>
+      <div class="card"><h2>Plan profitability (6 months)</h2><div id="plans"></div></div>
+    </div>
+    <div class="card"><h2>Evidence-based recommendations</h2><div id="recs"></div></div>
+  </section>
+
+  <section id="tab-customers" class="tab">
+    <div class="row">
+      <label>Plan <select id="planFilter">
+        <option value="">All plans</option><option>Starter</option>
+        <option>Growth</option><option>Scale</option></select></label>
+      <label>Search <input id="custSearch" type="search" placeholder="CUST-007"></label>
+      <span id="custCount" class="muted"></span>
+    </div>
+    <div class="card tablewrap"><table id="custTable">
+      <thead><tr><th>Customer</th><th>Plan</th><th>Revenue</th><th>AI cost</th>
+      <th>Contribution</th><th>Margin</th><th>Cost / session</th>
+      <th>Cost / success</th><th>× included</th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="card" id="custDetail"><p class="muted">Select a customer row to investigate monthly cost, model mix and workflow mix.</p></div>
+  </section>
+
+  <section id="tab-scenario" class="tab">
+    <p class="muted">Seeded Monte Carlo (600 runs) on the latest month. Ranges, not promises. Same seed = same result.</p>
+    <div class="grid2">
+      <div class="card">
+        <div class="sliders" id="sliders"></div>
+        <button id="runScenario" class="primary">Run simulation</button>
+        <button id="resetScenario">Reset</button>
+      </div>
+      <div class="card"><h2>Result</h2><div id="scenarioOut"><p class="muted">Adjust a slider and run.</p></div></div>
+    </div>
+  </section>
+
+  <section id="tab-evidence" class="tab">
+    <p class="muted">Contract-aware RAG: hybrid BM25 + TF-IDF retrieval, filtered by customer and effective date before ranking. Answers quote clauses with citations, or say insufficient information. Retrieval-only, no LLM, no paid API.</p>
+    <div class="card">
+      <label>Question <input id="q" type="text" size="60"
+        value="What discount does Synthetic Customer 07 get on margin-reason?"></label>
+      <div class="row">
+        <label>As of <input id="asOf" type="date" value="2026-06-01"></label>
+        <label>Customer <input id="qCustomer" type="text" value="CUST-007" size="10"></label>
+        <button id="ask" class="primary">Ask</button>
+      </div>
+      <div class="row examples">
+        <button class="ex" data-q="How much included processing cost does Growth plan have?" data-c="">Growth included cost</button>
+        <button class="ex" data-q="What happens if processing cost exceeds twice the included cost?" data-c="">Fair use trigger</button>
+        <button class="ex" data-q="How are cached input tokens billed?" data-c="">Cache billing</button>
+        <button class="ex" data-q="What is the refund policy for annual contracts?" data-c="">Unknown: refund policy</button>
+      </div>
+      <div id="answer"></div>
+    </div>
+    <div class="card"><h2>Documents in index</h2><div id="docs"></div></div>
+  </section>
+
+  <section id="tab-experiments" class="tab">
+    <div class="grid2">
+      <div class="card"><h2>Retrieval: keyword vs semantic vs hybrid</h2><div id="retrieval"></div></div>
+      <div class="card"><h2>Cost-risk prediction (chronological split)</h2><div id="risk"></div></div>
+    </div>
+    <div class="card"><h2>Model routing: cost vs quality (synthetic benchmark)</h2><div id="routing"></div></div>
+  </section>
+</main>
+<footer>Built by Jadhav Srinivas Maruti · AI-assisted development, documented in
+<a href="https://github.com/Sonu-mj/margin/blob/main/docs/ai_assisted_development.md">docs/ai_assisted_development.md</a>
+· All customers, contracts and revenue shown are synthetic.</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

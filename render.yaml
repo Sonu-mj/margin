@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: margin
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: python3 app.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
